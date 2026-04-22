@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>春力多小助手</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #f5f0eb;
+    font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .header {
+    background: linear-gradient(135deg, #ff6b35, #ff8c42);
+    color: white;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 2px 8px rgba(255,107,53,.25);
+  }
+  .header-avatar {
+    width: 40px; height: 40px;
+    background: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .header-info h2 { font-size: 16px; font-weight: 700; }
+  .header-info p { font-size: 12px; opacity: 0.85; }
+  .quick-bar {
+    background: white;
+    padding: 10px 12px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid #f0ebe6;
+  }
+  .quick-bar::-webkit-scrollbar { display: none; }
+  .quick-btn {
+    background: #fff3ec;
+    color: #e05a1a;
+    border: 1px solid rgba(255,107,53,.2);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .quick-btn:active { background: #ffe0d0; }
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 8px;
+  }
+  .msg { max-width: 82%; animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .msg-bot { align-self: flex-start; display: flex; gap: 8px; align-items: flex-end; }
+  .msg-bot .avatar {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, #ff6b35, #ff8c42);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+  }
+  .msg-bot .bubble {
+    background: white;
+    border-radius: 4px 16px 16px 16px;
+    padding: 10px 14px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #333;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .msg-bot .bubble p { margin-bottom: 6px; }
+  .msg-bot .bubble p:last-child { margin-bottom: 0; }
+  .msg-user { align-self: flex-end; }
+  .msg-user .bubble {
+    background: #ff6b35;
+    color: white;
+    border-radius: 16px 4px 16px 16px;
+    padding: 10px 14px;
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .time-stamp { text-align: center; font-size: 11px; color: #bbb; margin: 4px 0; }
+  .input-area {
+    background: white;
+    padding: 10px 12px;
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    border-top: 1px solid #f0ebe6;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .input-area input {
+    flex: 1;
+    border: 1px solid #eee;
+    border-radius: 22px;
+    padding: 10px 16px;
+    font-size: 14px;
+    outline: none;
+    background: #fafafa;
+  }
+  .input-area input:focus { border-color: #ff6b35; background: white; }
+  .send-btn {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, #ff6b35, #ff8c42);
+    border: none;
+    border-radius: 50%;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(255,107,53,.3);
+    flex-shrink: 0;
+  }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .tab-bar {
+    background: white;
+    display: flex;
+    border-top: 1px solid #eee;
+    border-bottom: 1px solid #eee;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 0;
+    text-align: center;
+    font-size: 13px;
+    color: #888;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all .2s;
+  }
+  .tab-btn.active {
+    color: #ff6b35;
+    border-bottom-color: #ff6b35;
+    font-weight: 600;
+  }
+  .content-section { display: none; flex: 1; overflow-y: auto; padding: 16px; }
+  .content-section.active { display: flex; flex-direction: column; gap: 12px; }
+  .train-card {
+    background: white;
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .train-card .day-tag {
+    display: inline-block;
+    background: #fff3ec;
+    color: #e05a1a;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .train-card .train-title { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 6px; }
+  .train-card .train-body { font-size: 13px; color: #555; line-height: 1.6; }
+  .train-card .copy-btn {
+    margin-top: 8px;
+    background: #fff3ec;
+    color: #e05a1a;
+    border: 1px solid rgba(255,107,53,.2);
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .train-card .copy-btn:active { background: #ffe0d0; }
+  .today-badge {
+    display: inline-block;
+    background: #ff6b35;
+    color: white;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-avatar">🌿</div>
+  <div class="header-info">
+    <h2>春力多小助手</h2>
+    <p>吉林省医码科技 · 校园代理专属</p>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <div class="tab-btn active" id="tab-chat" onclick="switchTab('chat')">💬 智能答疑</div>
+  <div class="tab-btn" id="tab-train" onclick="switchTab('train')">📖 今日培训</div>
+</div>
+
+<div class="content-section active" id="sec-chat">
+  <div class="quick-bar">
+    <button class="quick-btn" onclick="ask('佣金怎么算')">佣金体系</button>
+    <button class="quick-btn" onclick="ask('多少钱')">产品价格</button>
+    <button class="quick-btn" onclick="ask('成为代理')">如何加入</button>
+    <button class="quick-btn" onclick="ask('效果')">产品功效</button>
+    <button class="quick-btn" onclick="ask('发货')">发货时间</button>
+    <button class="quick-btn" onclick="ask('资质')">产品资质</button>
+  </div>
+  <div class="chat-area" id="chatArea"></div>
+</div>
+
+<div class="content-section" id="sec-train">
+  <div id="trainList"></div>
+</div>
+
+<div class="input-area" id="inputArea">
+  <input type="text" id="userInput" placeholder="输入你的问题..." onkeydown="if(event.key==='Enter') sendMessage()">
+  <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+</div>
+
+<script>
+const KNOWLEDGE = [
+  {
+    keywords: ["佣金","提成","返利","奖励","报酬","能赚多少","赚多少"],
+    answer: `<b>佣金体系，层层加码！</b><br><br>🧧 <b>基础佣金 7.5%/单</b><br>  · 体验装 ¥199 → 约 ¥14.9/单<br>  · 周期套餐 ¥520 → 约 ¥39/单<br><br>📦 <b>第1—20单开单奖励（确认收货7天兑现）</b><br>  · 第1单 +¥30<br>  · 第2、3单 各+¥20<br>  · 第4—10单 各+¥10<br>  · 第11—20单 各+¥5<br><br>📈 <b>月累计奖励</b><br>  · 月满10单 +¥80<br>  · 月满20单 +¥200<br><br>🏆 <b>月销量冠军（≥20单）+¥1000</b><br><br>佣金叠加，全部到手！`
+  },
+  {
+    keywords: ["价格","多少钱","套餐","体验装","周期","一盒","怎么买"],
+    answer: `<b>两款套餐可选：</b><br><br>📦 <b>体验装</b> ¥199/盒（10袋）<br>   适合第一次尝试<br><br>📦 <b>周期套餐</b> ¥520/3盒（≈¥173/盒）<br>   更划算！适合认真想试试周期效果的同学<br><br>3盒套餐更划算，坚持周期服用效果更稳定～`
+  },
+  {
+    keywords: ["代理","加入","成为","申请","报名","参与"],
+    answer: `<b>在校大学生即可申请！</b><br><br>✅ 不囤货<br>✅ 不押金<br>✅ 有专属推广链接 + 话术包<br><br><b>流程：</b><br>私信我申请 → 审核通过 → 发放专属链接<br><br>跟着有研发实力的品牌走，未来持续出新品，合伙人不用担心后劲不足～`
+  },
+  {
+    keywords: ["效果","功效","作用","喝了","有用","改善","精神","熬夜","提神"],
+    answer: `<b>天然提取，科技转化，高规格足量有效。</b><br><br>告别那种喝完心跳加速的即时兴奋剂，用天然的方式安全呵护大脑。<br><br>平时保养，不用大修。<br><br>核心逻辑：高规格提取工艺，每100ml含人参皂苷200mg，不是喝了个寂寞的安慰剂。<br><br>配料只有4样：纯净水、人参、黄精、蜂蜜，干净简单。<br><br><i>（效果因人而异，建议坚持周期服用）</i>`
+  },
+  {
+    keywords: ["发货","多久","到货","快递","几天"],
+    answer: `<b>下单后48小时内发货</b><br><br>通过掌上大学官方渠道配送，正常1-3天到货，具体视地区而定～`
+  },
+  {
+    keywords: ["安全","资质","正规","认证","合格","合法","sc"],
+    answer: `<b>资质齐全，合规经营：</b><br><br>✅ 吉林省医码科技出品<br>✅ 配方源自长白山人参研究院研发体系<br>✅ SC食品资质，符合国标NY/T 4522-2025<br>✅ 白山市安东参业自有工厂，品质可控<br><br>配料只有4样：纯净水、人参、黄精、蜂蜜，干净安全～`
+  },
+  {
+    keywords: ["品牌","公司","厂家","谁"],
+    answer: `<b>品牌信息：</b><br><br>🏢 吉林省医码科技有限公司 总经销<br>🏭 白山市安东参业有限公司 生产（抚松县露水河镇，自有工厂）<br>🔬 配方源自长白山人参研究院研发体系<br><br>口号：平时保养，不用大修<br><br>理念：天然提取，科技转化`
+  },
+  {
+    keywords: ["学生","大学","校园","推荐","卖得动"],
+    answer: `<b>非常适合学生！</b><br><br>大学生备考、熬夜学习、用脑多，正是核心场景。<br><br>卖点：<br>✅ 口感好，便携（15ml小条装）<br>✅ 价格合理，学生买得起<br>✅ 室友同学之间容易推荐<br>✅ 成分干净，家长放心<br><br>不囤货、不押金，零风险起步～`
+  },
+  {
+    keywords: ["不","不知道","不了解","没用过"],
+    answer: `完全理解！第一次接触不认识很正常～<br><br><b>简单介绍：</b><br>春力多是人参组培复合饮，吉林省医码科技出品，配方源自长白山人参研究院研发体系。<br><br>配料只有4样：纯净水、人参、黄精、蜂蜜。<br><br>核心卖点：天然提取，科技转化，高规格提取工艺，足量才有效。<br><br>感兴趣的话，可以先买体验装试试，或者私信我了解更多信息～`
+  }
+];
+
+const TRAINING = [
+  { day: "Day 1", title: "认识春力多——产品核心卖点", content: "产品：春力多 人参组培复合饮\n规格：15ml × 10袋/盒\n\n核心逻辑：天然提取，科技转化\n\n卖点1：高规格提取工艺，每100ml含人参皂苷200mg\n卖点2：配料只有4样——纯净水、人参、黄精、蜂蜜\n卖点3：告别心跳加速的即时兴奋剂，用天然方式安全呵护大脑\n卖点4：吉林省医码科技出品，长白山人参研究院研发背书\n\n行动：把这段话用自己的语言说一遍，发给3个同学看。" },
+  { day: "Day 2", title: "两款套餐怎么推——价格话术", content: "两款套餐选择：\n\n【体验装】¥199/盒（10袋）\n→ 适合第一次尝试，降低决策门槛\n\n【周期套餐】¥520/3盒（≈¥173/盒）\n→ 适合认真想试试周期效果的同学，更划算\n\n销售话术：\n\"如果只是试试，体验装先来一盒感受一下；要是想认真调状态，3盒套餐性价比最高，我自己也建议选这个。\"" },
+  { day: "Day 3", title: "三种典型场景——话术示范", content: "【备考党】\n\"备考是持久战，不能靠硬撑。这个喝完不影响晚上睡觉，第二天状态才能接上，适合你这种长期备考的。\"\n\n【熬夜党】\n\"平时熬完夜第二天脑子是糊的，用这个养一养，不是那种喝了心跳加速的兴奋剂，是真的在修复。\"\n\n【送礼场景】\n\"给爸妈/长辈送保健品不知道怎么选？这个配料干净，只有4样东西，大品牌背书，拿得出手又安全。\"" },
+  { day: "Day 4", title: "处理异议——价格太贵了", content: "客户说\"有点贵\"：\n\n✅ 不反驳，先认同\n\"是的，¥199不算便宜，市面上几块钱的饮品很多。\"\n\n✅ 转移焦点到价值\n\"但你看配料表，只有4样东西，没有乱七八糟的添加剂，人参皂苷含量写得很清楚，不玩虚的。\"\n\n✅ 算账\n\"一天不到¥20，一杯奶茶的钱，换一个清醒的脑袋，性价比其实很高。\"\n\n✅ 降低门槛\n\"可以先买体验装试试，感觉有用再入周期套餐。\"" },
+  { day: "Day 5", title: "佣金详解——你能赚多少", content: "佣金体系（对代理版）：\n\n基础佣金：7.5%/单\n· 体验装约¥14.9/单\n· 周期套餐约¥39/单\n\n开单奖励（第1-20单）：\n第1单+¥30，第2、3单各+¥20，第4-10单各+¥10，第11-20单各+¥5\n\n月累计奖励：月满10单+¥80，月满20单+¥200\n\n月冠军：+¥1000（需≥20单）\n\n重点：佣金全部叠加，确认收货7天兑现！" },
+  { day: "Day 6", title: "促成成交——最后一步", content: "客户犹豫不决？试试这几招：\n\n1️⃣ 制造紧迫感\n\"现在周期套餐有限，库存不多了，要的话我帮你留一单。\"\n\n2️⃣ 锁定身份\n\"你自己是想调状态还是送人？不同需求推荐的套餐不一样，你跟我说一下需求。\"\n\n3️⃣ 直接要结果\n\"发你专属链接，直接下单就行，有什么问题随时找我。\"\n\n4️⃣ 降低风险\n\"收货后有任何不适或者不满意，7天内可以联系我处理。\"" },
+  { day: "Day 7", title: "复盘与激励——本周收获", content: "恭喜你完成第一周学习！\n\n本周你学到了：\n✅ 产品核心卖点\n✅ 两款套餐价格逻辑\n✅ 三种场景话术\n✅ 处理价格异议\n✅ 佣金体系详解\n✅ 促成成交技巧\n\n本周目标：出1-3单\n每天发3条朋友圈或私信，精准触达备考/熬夜/养生的同学。\n\n有问题随时找我，我们一起复盘！" }
+];
+
+function findAnswer(userText) {
+  const text = userText.toLowerCase();
+  let best = null, bestScore = 0;
+  for (const item of KNOWLEDGE) {
+    let score = 0;
+    for (const kw of item.keywords) {
+      if (text.includes(kw)) score++;
+    }
+    if (score > bestScore) { bestScore = score; best = item; }
+  }
+  if (bestScore === 0) return null;
+  return best.answer;
+}
+
+const DEFAULT_ANSWER = `这个问题我还不知道怎么回答～\n\n你可以试试：\n· 佣金怎么算\n· 产品多少钱\n· 怎么成为代理\n· 发货要多久\n\n或者直接私信人工客服，我会帮你转达！`;
+
+function getTodayTraining() {
+  const dayOfWeek = new Date().getDay();
+  const idx = (dayOfWeek >= 1 && dayOfWeek <= 6) ? dayOfWeek - 1 : 0;
+  return TRAINING[idx] || TRAINING[0];
+}
+
+const chatArea = document.getElementById('chatArea');
+const userInput = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendBtn');
+const inputArea = document.getElementById('inputArea');
+
+function switchTab(tab) {
+  if (tab === 'chat') {
+    document.getElementById('tab-chat').classList.add('active');
+    document.getElementById('tab-train').classList.remove('active');
+    document.getElementById('sec-chat').classList.add('active');
+    document.getElementById('sec-train').classList.remove('active');
+    inputArea.style.display = 'flex';
+  } else {
+    document.getElementById('tab-train').classList.add('active');
+    document.getElementById('tab-chat').classList.remove('active');
+    document.getElementById('sec-train').classList.add('active');
+    document.getElementById('sec-chat').classList.remove('active');
+    inputArea.style.display = 'none';
+    renderTraining();
+  }
+}
+
+function addBot(html) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-bot';
+  div.innerHTML = `<div class="avatar">🌿</div><div class="bubble">${html}</div>`;
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function addUser(text) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-user';
+  div.innerHTML = `<div class="bubble">${text}</div>`;
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function ask(text) {
+  userInput.value = text;
+  sendMessage();
+}
+
+async function sendMessage() {
+  const text = userInput.value.trim();
+  if (!text) return;
+  addUser(text);
+  userInput.value = '';
+  sendBtn.disabled = true;
+  await new Promise(r => setTimeout(r, 400));
+  const answer = findAnswer(text) || DEFAULT_ANSWER;
+  addBot(answer);
+  sendBtn.disabled = false;
+  userInput.focus();
+}
+
+addBot(`哈喽！我是春力多小助手 🌿<br><br>有什么想问的？比如：<br>· 佣金怎么算<br>· 产品多少钱<br>· 怎么成为代理<br>· 产品有什么效果<br><br>直接点击上面的快捷按钮也可以～`);
+
+function renderTraining() {
+  const container = document.getElementById('trainList');
+  container.innerHTML = '';
+  const today = getTodayTraining();
+  for (let i = 0; i < TRAINING.length; i++) {
+    const item = TRAINING[i];
+    const isToday = item.day === today.day;
+    const div = document.createElement('div');
+    div.className = 'train-card';
+    div.innerHTML = `
+      <div>
+        <span class="day-tag">${item.day}</span>
+        ${isToday ? '<span class="today-badge">今日</span>' : ''}
+      </div>
+      <div class="train-title">${item.title}</div>
+      <div class="train-body">${item.content.replace(/\n/g, '<br>')}</div>
+      <button class="copy-btn" onclick="copyText(this, \`${item.content.replace(/`/g, '\\`').replace(/\n/g, '\\n')}\`)">📋 复制内容</button>
+    `;
+    container.appendChild(div);
+  }
+}
+
+function copyText(btn, text) {
+  const realText = text.replace(/\\n/g, '\n').replace(/\\`/g, '`');
+  navigator.clipboard.writeText(realText).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = '✅ 已复制';
+    setTimeout(() => btn.textContent = orig, 1500);
+  });
+}
+</script>
+
+</body>
+</html>
